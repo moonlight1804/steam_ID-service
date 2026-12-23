@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="/static/style.css?v=5">
+    <title>SteamID_Viewer</title>
+</head>
+<body>
+{% if profile and profile.background %}
+<div class="page-bg">
+    {% set bg = profile.background %}
+    {% if bg.has_video %}
+    <video autoplay loop muted playsinline{% if bg.image_url %} poster="{{ bg.image_url }}"{% endif %}>
+        {% if bg.movie_webm_url %}<source src="{{ bg.movie_webm_url }}" type="video/webm">{% endif %}
+        {% if bg.movie_mp4_url %}<source src="{{ bg.movie_mp4_url }}" type="video/mp4">{% endif %}
+    </video>
+    {% elif bg.image_url %}
+    <img src="{{ bg.image_url }}" alt="">
+    {% endif %}
+</div>
+{% endif %}
+<header>
+    <div class="bar">
+        <h1>SteamID<span>_Viewer</span></h1>
+        <form action="/" method="get">
+            <input name="q" value="{{ query }}" placeholder="SteamID64, ник или ссылка на профиль" required>
+            <button type="submit">Проверить</button>
+        </form>
+    </div>
+</header>
+<main>
+    {% if error %}
+    <div class="error">{{ error }}</div>
+    {% elif profile %}
+    {% set banned = profile.bans.has_any_ban() %}
+    <div class="profile-card {{ 'banned' if banned else 'clean' }}">
+        <div class="profile">
+            <img src="{{ profile.avatar_url }}" alt="Аватар">
+            <div>
+                <h2>{{ profile.nickname }}</h2>
+                <small>SteamID {{ profile.steam_id }}</small>
+                <a href="{{ profile.profile_url }}" target="_blank">Открыть в Steam ↗</a>
+            </div>
+            <strong>{{ "Обнаружены баны" if banned else "Банов нет" }}</strong>
+        </div>
+        <div class="stats-grid">
+            <div class="stat-item">
+                <div class="stat-label">Дата создания</div>
+                <div class="stat-value">{% if profile.created_at %}{{ profile.created_at }}{% else %}<span>Скрыта</span>{% endif %}</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">Количество игр</div>
+                <div class="stat-value">{% if profile.games.is_private %}<span>Скрыты</span>{% else %}{{ profile.games.games_count }}{% endif %}</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">Наигранные часы</div>
+                <div class="stat-value">{% if profile.games.is_private %}<span>Скрыты</span>{% else %}{{ profile.games.total_hours }} ч{% endif %}</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">Стоимость игр ($ США)</div>
+                <div class="stat-value">
+                    {% if profile.games.is_private %}
+                    <span>Скрыта</span>
+                    {% elif profile.games.total_value_usd is not none %}
+                    ${{ "%.2f"|format(profile.games.total_value_usd) }}
+                    {% else %}
+                    <span>Недоступна</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="stat-item favorite">
+                <div class="stat-label">Любимая игра</div>
+                <div class="stat-value">
+                    {% if profile.games.is_private %}
+                    <span>Скрыта</span>
+                    {% elif profile.games.favorite_game_name %}
+                    {{ profile.games.favorite_game_name }} <span class="sub">{{ profile.games.favorite_game_hours }} ч</span>
+                    {% else %}
+                    <span>Нет данных</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">Баны</div>
+                <div class="stat-value counts">VAC — {{ profile.bans.vac_bans_count }} · Игровые — {{ profile.bans.game_bans_count }}</div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="hint">Введите SteamID64, кастомный ник или ссылку на профиль Steam</div>
+    {% endif %}
+</main>
+</body>
+</html>

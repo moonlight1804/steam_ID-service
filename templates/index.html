@@ -24,7 +24,7 @@
     <div class="bar">
         <h1>SteamID<span>_Viewer</span></h1>
         <form action="/" method="get">
-            <input name="q" value="{{ query }}" placeholder="SteamID64 или ссылка на профиль" required>
+            <input name="q" value="{{ query }}" placeholder="SteamID64, ник или ссылка на профиль" required>
             <button type="submit">Проверить</button>
         </form>
     </div>
@@ -52,10 +52,20 @@
             <div class="stat-item">
                 <div class="stat-label">Количество игр</div>
                 <div class="stat-value">{% if profile.games.is_private %}<span>Скрыты</span>{% else %}{{ profile.games.games_count }}{% endif %}</div>
+                {% if changes and changes.games %}
+                <span class="sub">({{ "%+d"|format(changes.games) }})</span>
+                {% endif %}
             </div>
             <div class="stat-item">
                 <div class="stat-label">Наигранные часы</div>
                 <div class="stat-value">{% if profile.games.is_private %}<span>Скрыты</span>{% else %}{{ profile.games.total_hours }} ч{% endif %}</div>
+                {% if changes and changes.minutes %}
+                {% if changes.minutes|abs < 60 %}
+                <span class="sub">({{ "%+d"|format(changes.minutes) }} мин)</span>
+                {% else %}
+                <span class="sub">({{ "%+.1f"|format(changes.minutes / 60) }} ч)</span>
+                {% endif %}
+                {% endif %}
             </div>
             <div class="stat-item">
                 <div class="stat-label">Стоимость игр ($ США)</div>
@@ -64,6 +74,9 @@
                     <span>Скрыта</span>
                     {% elif profile.games.total_value_usd is not none %}
                     ${{ "%.2f"|format(profile.games.total_value_usd) }}
+                    {% if changes and changes.usd %}
+                    <span class="sub">({{ "%+.2f"|format(changes.usd) }} $)</span>
+                    {% endif %}
                     {% else %}
                     <span>Недоступна</span>
                     {% endif %}
